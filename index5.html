@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DevOps Client Hub</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: auto; }
+        pre { background: #2d2d2d; color: #ccc; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        ul { list-style: none; padding: 0; }
+        li { padding: 8px; border-bottom: 1px solid #eee; font-family: monospace; }
+        .status { color: green; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>Backend Logic</h2>
+            <pre><code>func (h *Hub) registerClient(client *Client) {
+    h.mu.Lock()
+    defer h.mu.Unlock()
+
+    h.clients[client.ID] = client
+    println("Client registered:", client.ID)
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>Registered Clients <span id="count" style="font-size: 0.6em; color: #666;"></span></h2>
+            <ul id="client-list">Loading...</ul>
+            <p><small>Auto-refreshing every 3 seconds</small></p>
+        </div>
+    </div>
+
+    <script>
+        async function fetchClients() {
+            try {
+                const response = await fetch('/api/clients');
+                const clients = await response.json();
+                const list = document.getElementById('client-list');
+                const count = document.getElementById('count');
+                
+                const clientIds = Object.keys(clients);
+                count.innerText = `(${clientIds.length} active)`;
+                
+                list.innerHTML = clientIds.length > 0 
+                    ? clientIds.map(id => `<li>ID: ${id} <span class="status">●</span></li>`).join('')
+                    : '<li>No clients connected.</li>';
+            } catch (err) {
+                document.getElementById('client-list').innerText = 'Error connecting to API';
+            }
+        }
+
+        // Initial fetch and poll every 3 seconds
+        fetchClients();
+        setInterval(fetchClients, 3000);
+    </script>
+</body>
+</html>
+

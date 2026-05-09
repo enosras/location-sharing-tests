@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GPS Tracker & Broadcast Log</title>
+    <!-- 1. Improved CDN Links (Fixed MIME error) -->
+    <link rel="stylesheet" href="https://jsdelivr.net" />
+    <style>
+        body { margin: 0; display: flex; font-family: sans-serif; height: 100vh; }
+        
+        /* 2. Dashboard Layout */
+        #sidebar { 
+            width: 300px; background: #222; color: #0f0; 
+            padding: 15px; overflow-y: auto; display: flex; flex-direction: column;
+        }
+        #map { flex-grow: 1; background: #eee; }
+        
+        /* 3. Marker Smoothing */
+        .leaflet-marker-icon { transition: all 0.3s linear; }
+
+        .log-entry { 
+            font-family: monospace; font-size: 11px; 
+            border-bottom: 1px solid #444; padding: 5px 0; 
+        }
+        h3 { color: white; margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h3>Broadcast Log</h3>
+        <div id="log">Waiting for data...</div>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS must be before your custom script -->
+    <script src="https://jsdelivr.net"></script>
+
+    <script>
+        // Check if Leaflet loaded
+        if (typeof L !== 'undefined') {
+            // 4. Fixed Syntax: Note the comma [40.7, -74.0]
+            const map = L.map('map').setView([40.7128, -74.0060], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            const logContainer = document.getElementById('log');
+            const markers = {};
+            // Random ID so tabs don't conflict
+            const deviceId = 'dev-' + Math.floor(Math.random() * 1000);
+            // 5. Connect to Go (Ensure port 8090 matches your Go main.go)
+            const ws = new WebSocket(`ws://localhost:8090/ws?device_id=${deviceId}&user_id=user1`);
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                // Add to Broadcast Log
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.innerText = `[${new Date().toLocaleTimeString()}] RECV: ${data.DeviceID} (${data.Latitude.toFixed(3)}, ${data.Longitude.toFixed(3)})`;
+                logContainer.prepend(entry);
+
+                // Update Map Marker
+                if (!markers[data.DeviceID]) {
+                    markers[data.DeviceID] = L.marker([data.Latitude, data.Longitude]).addTo(map).bindPopup(data.DeviceID);
+                } else {
+                    markers[data.DeviceID].setLatLng([data.Latitude, data.Longitude]);
+                }
+            };
+
+            // Click to send your location to the Go Hub
+            map.on('click', (e) => {
+                ws.send(JSON.stringify({
+                    device_id: deviceId,
+                    user_id: 'user1',
+                    latitude: e.latlng.lat,
+                    longitude: e.latlng.lng
+                }));
+            });
+        }
+    </script>
+</body>
+</html>

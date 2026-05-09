@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GPS Admin</title>
+    <style>
+        body { font-family: sans-serif; background: #1a1a1a; color: white; padding: 20px; }
+        .stat-card { background: #333; padding: 20px; border-radius: 8px; width: 200px; }
+        #count { font-size: 48px; color: #00ff00; }
+    </style>
+</head>
+<body>
+    <h1>System Status</h1>
+    <div class="stat-card">
+        <div>Active Connections</div>
+        <div id="count">0</div>
+    </div>
+
+    <script>
+        // Poll the admin stats every 2 seconds
+        setInterval(async () => {
+            try {
+                const response = await fetch('/admin/stats');
+                const data = await response.json();
+                document.getElementById('count').innerText = data.active_clients;
+            } catch (e) {
+                console.error("Server down?");
+            }
+        }, 2000);
+    </script>
+</body>
+</html>

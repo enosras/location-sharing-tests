@@ -1,0 +1,51 @@
+<!DOCTYPE html5>
+<html>
+<head>
+    <title>Go GPS Tracker</title>
+    <!-- Use jsDelivr CDN instead of unpkg for better reliability -->
+    <link rel="stylesheet" href="https://jsdelivr.net" />
+    <style>
+        #map { height: 600px; width: 100%; background: #f0f0f0; }
+        body { margin: 0; padding: 0; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <!-- Script at the bottom ensures 'map' div exists before JS runs -->
+    <script src="https://jsdelivr.net"></script>
+    <script>
+        // Check for L to avoid 'L is not defined'
+        if (typeof L !== 'undefined') {
+            // FIXED: Ensure coordinates are in an array [lat, lon]
+            const map = L.map('map').setView([47.612583, -122.289167], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            const markers = {};
+            const deviceId = 'device' + Math.floor(Math.random() * 1000);
+            // Matches your server port 8090
+            const ws = new WebSocket(`ws://localhost:8090/ws?device_id=${deviceId}&user_id=user1`);
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (!markers[data.DeviceID]) {
+                    markers[data.DeviceID] = L.marker([data.Latitude, data.Longitude]).addTo(map).bindPopup(data.DeviceID);
+                } else {
+                    markers[data.DeviceID].setLatLng([data.Latitude, data.Longitude]);
+                }
+            };
+
+            map.on('click', (e) => {
+                ws.send(JSON.stringify({
+                    device_id: deviceId,
+                    user_id: 'user1',
+                    latitude: e.latlng.lat,
+                    longitude: e.latlng.lng
+                }));
+            });
+        } else {
+            console.error("Leaflet library failed to load.");
+        }
+    </script>
+</body>
+</html>

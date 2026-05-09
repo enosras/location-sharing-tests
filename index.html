@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Go GPS Tracker</title>
+    <!-- 1. Leaflet CSS -->
+    <link rel="stylesheet" href="https://jsdelivr.net" />
+    
+    <!-- 2. Leaflet JavaScript (MUST be after CSS) -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+
+    <style>
+        #map { height: 600px; width: 100%; background: #f8f8f8; }
+        body { margin: 0; padding: 0; }
+    </style>
+<!--     <title>Go GPS Tracker</title> -->
+<!--     <link rel="stylesheet" href="https://unpkg.com" /> -->
+<!--     <style> -->
+<!-- #map { height: 600px; width: 100%; background: #f0f0f0;} -->
+<!-- body, html, { margin: 0; padding: 0; } -->
+<!--     </style> -->
+</head>
+<body>
+    <div id="map"></div>
+    <script src="https://unpkg.com"></script>
+    <script>
+        const map = L.map('map').setView([47.6126833, -122.289167], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        const markers = {};
+        const deviceId = 'device' + Math.floor(Math.random() * 1000);
+        
+        // Connect to your Go server
+        const ws = new WebSocket(`ws://localhost:8090/ws?device_id=${deviceId}&user_id=user1`);
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (!markers[data.DeviceID]) {
+                markers[data.DeviceID] = L.marker([data.Latitude, data.Longitude]).addTo(map)
+                    .bindPopup(data.DeviceID);
+            } else {
+                markers[data.DeviceID].setLatLng([data.Latitude, data.Longitude]);
+            }
+        };
+
+        // Click map to "move" your device
+        map.on('click', (e) => {
+            ws.send(JSON.stringify({
+                device_id: deviceId,
+                user_id: 'user1',
+                latitude: e.latlng.lat,
+                longitude: e.latlng.lng
+            }));
+        });
+    </script>
+</body>
+<!-- const controller = new AbortController(); -->
+<!-- const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout -->
+<!---->
+<!-- fetch('https://api.example.com/data', { signal: controller.signal }) -->
+<!--   .then(response => response.json()) -->
+<!--   .catch(err => { -->
+<!--     if (err.name === 'AbortError') { -->
+<!--       console.error('Request timed out'); -->
+<!--     } else { -->
+<!--       console.error('Connection error:', err.message); -->
+<!--     } -->
+<!--   }); -->
+</html>
